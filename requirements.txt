@@ -1,0 +1,7 @@
+anthropic>=0.40.0
+requests>=2.31.0
+pyyaml>=6.0
+python-dotenv>=1.0.0
+# Optional search APIs (install one):
+# tavily-python>=0.3.0     # pip install tavily-python
+# brave-search>=0.1.0      # pip install brave-search

@@ -1,0 +1,60 @@
+schedule:
+  daily_time: "08:00"          # UTC — run research + draft at this time
+  review_window_hours: 4       # publish window after review
+  auto_publish: false          # always require human review
+
+topics_queue:
+  - topic: "Latest AI capabilities in data architecture, databases, and data warehousing 2026"
+    slug: "ai-data-architecture-2026"
+    priority: 1
+    status: draft_ready
+
+  - topic: "Apache Iceberg vs Delta Lake vs Hudi: open table format convergence in 2026"
+    slug: "open-table-formats-2026"
+    priority: 2
+    status: pending
+
+  - topic: "Agentic AI for data engineering: autonomous pipelines, DQ monitoring, and self-healing data platforms"
+    slug: "agentic-ai-data-engineering"
+    priority: 3
+    status: pending
+
+  - topic: "Snowflake Cortex vs Databricks Mosaic AI: which AI platform wins for enterprise data teams"
+    slug: "snowflake-cortex-vs-databricks-mosaic"
+    priority: 4
+    status: pending
+
+  - topic: "DuckDB in production: when to replace Spark with embedded OLAP"
+    slug: "duckdb-in-production"
+    priority: 5
+    status: pending
+
+  - topic: "Data mesh at scale: what 50 enterprise implementations actually taught us"
+    slug: "data-mesh-at-scale-lessons"
+    priority: 6
+    status: pending
+
+  - topic: "Vector databases in 2026: pgvector vs Pinecone vs Snowflake Cortex Search for enterprise"
+    slug: "vector-databases-2026"
+    priority: 7
+    status: pending
+
+  - topic: "Machine learning feature stores: why most teams are building them wrong"
+    slug: "ml-feature-stores-antipatterns"
+    priority: 8
+    status: pending
+
+  - topic: "Real-time data warehousing: Snowflake Dynamic Tables vs BigQuery Continuous Queries vs Materialize"
+    slug: "real-time-data-warehousing-2026"
+    priority: 9
+    status: pending
+
+  - topic: "DataOps in 2026: CI/CD for data pipelines, dbt, and the rise of data contracts"
+    slug: "dataops-ci-cd-data-contracts"
+    priority: 10
+    status: pending
+
+author:
+  name: "Ashwin Pande"
+  linkedin_urn: "${LINKEDIN_AUTHOR_URN}"
+  role_signal: "I'm currently exploring Principal Data Architect and Head of Data Engineering roles."
