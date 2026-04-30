@@ -10,6 +10,7 @@ import json
 import argparse
 import datetime
 import subprocess
+from html import escape
 
 BANNED_PHRASES = [
     "In today's rapidly evolving", "game-changing", "revolutionary",
@@ -22,6 +23,140 @@ def slugify(text: str) -> str:
     text = re.sub(r'[^a-z0-9\s-]', '', text)
     text = re.sub(r'[\s-]+', '-', text).strip('-')
     return text[:60]
+
+
+def parse_frontmatter(content: str) -> dict:
+    frontmatter = {}
+    lines = content.splitlines()
+    if len(lines) < 3 or lines[0].strip() != '---':
+        return frontmatter
+
+    for line in lines[1:]:
+        if line.strip() == '---':
+            break
+        if ':' in line:
+            key, value = line.split(':', 1)
+            frontmatter[key.strip()] = value.strip()
+    return frontmatter
+
+
+def markdown_to_html(markdown_text: str) -> str:
+    html_lines = []
+    in_list = False
+    in_code = False
+
+    def format_text(text: str) -> str:
+        escaped = escape(text)
+        escaped = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', escaped)
+        escaped = re.sub(r'`(.+?)`', r'<code>\1</code>', escaped)
+        return escaped
+
+    for line in markdown_text.splitlines():
+        if line.startswith('```'):
+            in_code = not in_code
+            if in_code:
+                html_lines.append('<pre><code>')
+            else:
+                html_lines.append('</code></pre>')
+            continue
+
+        if in_code:
+            html_lines.append(escape(line))
+            continue
+
+        if line.startswith('### '):
+            if in_list:
+                html_lines.append('</ul>')
+                in_list = False
+            html_lines.append(f'<h3>{format_text(line[4:].strip())}</h3>')
+        elif line.startswith('## '):
+            if in_list:
+                html_lines.append('</ul>')
+                in_list = False
+            html_lines.append(f'<h2>{format_text(line[3:].strip())}</h2>')
+        elif line.startswith('# '):
+            if in_list:
+                html_lines.append('</ul>')
+                in_list = False
+            html_lines.append(f'<h1>{format_text(line[2:].strip())}</h1>')
+        elif line.startswith('- '):
+            if not in_list:
+                html_lines.append('<ul>')
+                in_list = True
+            html_lines.append(f'<li>{format_text(line[2:].strip())}</li>')
+        elif not line.strip():
+            if in_list:
+                html_lines.append('</ul>')
+                in_list = False
+            html_lines.append('<p></p>')
+        else:
+            if in_list:
+                html_lines.append('</ul>')
+                in_list = False
+            html_lines.append(f'<p>{format_text(line.strip())}</p>')
+
+    if in_list:
+        html_lines.append('</ul>')
+
+    return '\n'.join(html_lines)
+
+
+def make_review_html(draft_path: str):
+    dirname = os.path.dirname(draft_path)
+    review_dir = os.path.join(dirname, 'review')
+    os.makedirs(review_dir, exist_ok=True)
+    review_path = os.path.join(review_dir, 'review.html')
+
+    with open(draft_path, encoding='utf-8') as f:
+        content = f.read()
+
+    metadata = parse_frontmatter(content)
+    title = metadata.get('topic', os.path.basename(dirname))
+    date = metadata.get('date', '')
+    sources = metadata.get('sources', '')
+    status = metadata.get('status', '')
+
+    research_path = os.path.join(dirname, 'research.md')
+    research_link = ''
+    if os.path.exists(research_path):
+        research_link = f'<p><a href="../research.md">Open research brief</a></p>'
+
+    body_html = markdown_to_html(content)
+    html = f'''<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review: {escape(title)}</title>
+  <style>
+    body {{ font-family: Arial, sans-serif; line-height: 1.6; margin: 32px; color: #111; }}
+    h1, h2, h3 {{ color: #1f3b6a; }}
+    p {{ margin: 0 0 16px; }}
+    ul {{ margin: 0 0 16px 20px; }}
+    code {{ background: #f4f4f4; padding: 2px 4px; border-radius: 4px; }}
+    .meta {{ background: #f0f4fb; padding: 16px; border-radius: 8px; margin-bottom: 24px; }}
+    a {{ color: #0d6efd; text-decoration: none; }}
+    a:hover {{ text-decoration: underline; }}
+  </style>
+</head>
+<body>
+  <h1>Review: {escape(title)}</h1>
+  <div class="meta">
+    <p><strong>Date:</strong> {escape(date)}</p>
+    <p><strong>Sources:</strong> {escape(sources)}</p>
+    <p><strong>Status:</strong> {escape(status)}</p>
+    <p><a href="../draft.md">Open draft markdown</a></p>
+    {research_link}
+  </div>
+  {body_html}
+</body>
+</html>'''
+
+    with open(review_path, 'w', encoding='utf-8') as f:
+        f.write(html)
+
+    print(f"✓ Review HTML generated → {review_path}")
+    return review_path
 
 
 def review_draft(draft_path: str):
@@ -65,6 +200,7 @@ def review_draft(draft_path: str):
     print(f"\nDraft location: {draft_path}")
     print("Edit the file directly, then run:\n")
     print(f"  python agents/orchestrator.py --publish {draft_path}\n")
+    make_review_html(draft_path)
     return all_pass
 
 
@@ -112,6 +248,9 @@ def run_pipeline(topic: str):
     if result.returncode != 0:
         print("ERROR: Content writer agent failed")
         sys.exit(1)
+
+    # Generate review HTML for the draft
+    make_review_html(draft_path)
 
     # Commit draft to branch
     subprocess.run(["git", "add", draft_dir])
@@ -177,8 +316,12 @@ if __name__ == "__main__":
     parser.add_argument("--dry-run", action="store_true", help="Preview without posting to LinkedIn")
     args = parser.parse_args()
 
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        print("ERROR: ANTHROPIC_API_KEY not set")
+    if args.topic and not os.getenv("ANTHROPIC_API_KEY"):
+        print("ERROR: ANTHROPIC_API_KEY not set — required to research and draft new topics")
+        sys.exit(1)
+
+    if args.publish and not os.getenv("ANTHROPIC_API_KEY"):
+        print("ERROR: ANTHROPIC_API_KEY not set — required to publish via the Anthropic-powered publisher")
         sys.exit(1)
 
     if args.topic:

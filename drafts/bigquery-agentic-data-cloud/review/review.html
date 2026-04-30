@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review: BigQuery Is No Longer a Data Warehouse — It&#x27;s an Agentic Data Cloud</title>
+  <style>
+    body { font-family: Arial, sans-serif; line-height: 1.6; margin: 32px; color: #111; }
+    h1, h2, h3 { color: #1f3b6a; }
+    p { margin: 0 0 16px; }
+    ul { margin: 0 0 16px 20px; }
+    code { background: #f4f4f4; padding: 2px 4px; border-radius: 4px; }
+    .meta { background: #f0f4fb; padding: 16px; border-radius: 8px; margin-bottom: 24px; }
+    a { color: #0d6efd; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <h1>Review: BigQuery Is No Longer a Data Warehouse — It&#x27;s an Agentic Data Cloud</h1>
+  <div class="meta">
+    <p><strong>Date:</strong> 2026-04-27</p>
+    <p><strong>Sources:</strong> 8</p>
+    <p><strong>Status:</strong> DRAFT</p>
+    <p><a href="../draft.md">Open draft markdown</a></p>
+    <p><a href="../research.md">Open research brief</a></p>
+  </div>
+  <p>---</p>
+<p>topic: BigQuery Is No Longer a Data Warehouse — It&#x27;s an Agentic Data Cloud</p>
+<p>date: 2026-04-27</p>
+<p>sources: 8</p>
+<p>word_count: 1950</p>
+<p>status: DRAFT</p>
+<p>linkedin_url: (pending)</p>
+<p>---</p>
+<p></p>
+<p>---</p>
+<p>topic: BigQuery Is No Longer a Data Warehouse — It&#x27;s an Agentic Data Cloud</p>
+<p>date: 2026-04-27</p>
+<p>sources: 8</p>
+<p>word_count: 1200</p>
+<p>status: DRAFT</p>
+<p>linkedin_url: (pending)</p>
+<p>---</p>
+<p></p>
+<p>Google just stopped competing in the data warehouse market. BigQuery is now something else entirely — and most data teams haven&#x27;t caught up yet.</p>
+<p></p>
+<p>I spent the last week analyzing every Google Cloud Next 2026 data announcement. What emerged wasn&#x27;t incremental features. It was a category pivot. While Snowflake and Databricks fight over storage formats and compute pricing, Google embedded AI agents, graph reasoning, and cross-cloud federation directly into BigQuery.</p>
+<p></p>
+<p>Here&#x27;s what shipped, how it compares to competitors, and why it matters for your architecture decisions.</p>
+<p></p>
+<p>---</p>
+<p></p>
+<h2>BigQuery&#x27;s Agentic Data Cloud: 6 Native AI Agents</h2>
+<p></p>
+<p>Google launched 6 new AI agents built directly into BigQuery at Cloud Next 2026:</p>
+<p></p>
+<ul>
+<li><strong>Data Engineering Agent (GA)</strong>: Describe pipelines in natural language (&quot;ingest Salesforce data, compute rolling revenue, flag churn&quot;) — it builds, tests, and deploys them. Troubleshoots existing pipelines by analyzing error logs.</li>
+<li><strong>Code Interpreter Agent</strong>: Translates BigQuery SQL into executable Python with visualizations.</li>
+<li><strong>Data Quality Agent</strong>: Monitors trust scores and generates root cause reports.</li>
+<li><strong>Semantic Modeling Agent</strong>: Builds business logic models from descriptions.</li>
+<li><strong>Documentation Agent</strong>: Auto-generates data catalog documentation.</li>
+</ul>
+<p></p>
+<p><strong>Competitor Comparison</strong>:</p>
+<ul>
+<li><strong>Snowflake Cortex</strong>: AI functions (embeddings, search, LLM inference) in SQL, but agents are custom-built using Claude SDK. No native pipeline-building agents.</li>
+<li><strong>Databricks Mosaic AI</strong>: Foundation models and AI tools, but agents require custom development on top of Unity Catalog. No out-of-the-box pipeline agents.</li>
+<li><strong>BigQuery Edge</strong>: Productized agents mean faster time-to-value for teams without ML engineering resources, but less customization than building on Snowflake/Databricks.</li>
+</ul>
+<p></p>
+<p>---</p>
+<p></p>
+<h2>Managed Iceberg Tables: Format Wars End</h2>
+<p></p>
+<p>Managed Iceberg tables in BigQuery Lakehouse are now GA:</p>
+<p></p>
+<ul>
+<li>Automatic table management (compaction, snapshots, metadata cleanup)</li>
+<li>Multi-table transactions (ACID across Iceberg tables)</li>
+<li>Built-in change data capture (CDC)</li>
+<li>Enhanced vectorization for performance matching native BigQuery tables</li>
+<li>Zero-data-movement interoperability with Spark, Databricks, and OSS engines via Iceberg REST Catalog</li>
+</ul>
+<p></p>
+<p><strong>Competitor Comparison</strong>:</p>
+<ul>
+<li><strong>Snowflake</strong>: Supports Iceberg reads/writes, but not fully managed (you handle compaction, etc.). No native multi-table transactions.</li>
+<li><strong>Databricks</strong>: Native Delta Lake, but Iceberg support is read-only in some cases. Unity Catalog manages governance, but not table operations like BigQuery.</li>
+<li><strong>BigQuery Edge</strong>: Ends format debates — Iceberg as default for new lakehouses, with BigQuery handling the heavy lifting.</li>
+</ul>
+<p></p>
+<p>---</p>
+<p></p>
+<h2>Zero-Copy Federation Across Clouds and Vendors</h2>
+<p></p>
+<p>Lakehouse catalog federation enables discovery, querying, and sharing across AWS Glue, Databricks Unity Catalog, Snowflake, and SAP — directly from BigQuery, with zero data movement.</p>
+<p></p>
+<ul>
+<li>Query Snowflake tables from BigQuery SQL without copying data</li>
+<li>Discover Databricks assets in BigQuery catalog</li>
+<li>Share data with SAP tools without ETL pipelines</li>
+</ul>
+<p></p>
+<p><strong>Competitor Comparison</strong>:</p>
+<ul>
+<li><strong>Snowflake</strong>: Partner Connect for integrations, but not native zero-copy federation. Requires external tools for cross-vendor queries.</li>
+<li><strong>Databricks</strong>: Unity Catalog federation is limited; focuses on Databricks ecosystem. Cross-cloud requires Delta Sharing or custom ETL.</li>
+<li><strong>BigQuery Edge</strong>: Makes BigQuery the federation layer in multi-cloud setups, reducing ETL complexity compared to competitors.</li>
+</ul>
+<p></p>
+<p>---</p>
+<p></p>
+<h2>BigQuery Graph + Measures: AI-Ready Business Logic</h2>
+<p></p>
+<p><strong>BigQuery Graph (preview)</strong>: Map entities, relationships, and business logic for multi-hop AI reasoning. Agents traverse customer hierarchies, supplier dependencies, or product cannibalization without complex joins.</p>
+<p></p>
+<p><strong>BigQuery Measures</strong>: Embed programmatic business logic (revenue calculations, churn definitions) directly into SQL engine — governed, reusable by all agents and analysts.</p>
+<p></p>
+<p><strong>Competitor Comparison</strong>:</p>
+<ul>
+<li><strong>Snowflake</strong>: Dynamic Tables for transformations, but no native graph or measures for business logic. Agents need custom graph modeling.</li>
+<li><strong>Databricks</strong>: Feature Store for ML, but no integrated graph reasoning or measures. Business logic scattered across notebooks.</li>
+<li><strong>BigQuery Edge</strong>: Solves &quot;single source of truth&quot; for metrics and relationships at the engine level, ahead of competitors in AI agent enablement.</li>
+</ul>
+<p></p>
+<p>---</p>
+<p></p>
+<h2>Migration Momentum: Hunting Snowflake/Databricks Customers</h2>
+<p></p>
+<p>Google claims migrations now average 9 months (down from multiyear), with free tooling via BigQuery Migration Services:</p>
+<p></p>
+<ul>
+<li>Gemini-powered SQL translation handles 18 dialects (including Snowflake SQL)</li>
+<li>Automated Databricks notebook conversion (Spark SQL/PySpark → BigQuery)</li>
+<li>Case studies: SmarterX cut costs in half migrating from Snowflake; Back Market consolidated Snowflake + Databricks into BigQuery.</li>
+</ul>
+<p></p>
+<p><strong>Competitor Comparison</strong>:</p>
+<ul>
+<li><strong>Snowflake</strong>: Strong ecosystem lock-in, but rising costs and feature parity challenges. No aggressive migration push.</li>
+<li><strong>Databricks</strong>: Unified analytics, but complex multi-cloud deployments. Migration tools exist but not as streamlined.</li>
+<li><strong>BigQuery Edge</strong>: Credible alternative for cost-conscious teams, with AI-native features as differentiator.</li>
+</ul>
+<p></p>
+<p>---</p>
+<p></p>
+<h2>What This Means for Your Stack</h2>
+<p></p>
+<p><strong>Choose BigQuery if</strong>:</p>
+<ul>
+<li>GCP-native or willing to consolidate on Google</li>
+<li>Need AI agents without custom development</li>
+<li>Require cross-cloud federation without dedicated teams</li>
+<li>Consolidating vendors (compute + AI + ML in one)</li>
+</ul>
+<p></p>
+<p><strong>Stick with Snowflake/Databricks if</strong>:</p>
+<ul>
+<li>Heavy existing investment with no migration trigger</li>
+<li>Need fine-grained agent customization</li>
+<li>Platform-agnostic agents across warehouses</li>
+</ul>
+<p></p>
+<p><strong>Greenfield GCP Architecture</strong>:</p>
+<ul>
+<li>Ingest: Pub/Sub + Dataflow → managed Iceberg tables</li>
+<li>Transform: BigQuery SQL + Data Engineering Agent</li>
+<li>Semantic: BigQuery Measures + Graph</li>
+<li>AI: Gemini Enterprise Agent Platform</li>
+<li>Federation: Iceberg REST Catalog</li>
+</ul>
+<p></p>
+<p>---</p>
+<p></p>
+<h2>Key Takeaways</h2>
+<p></p>
+<ul>
+<li>Google built the category above warehouses: agentic data cloud with embedded AI.</li>
+<li>6 native agents enable AI-powered ops without building from scratch.</li>
+<li>Managed Iceberg ends format debates; federation reduces multi-cloud ETL.</li>
+<li>BigQuery Graph + Measures govern business logic for AI agents.</li>
+<li>If renewing Snowflake/Databricks contracts, run a BigQuery PoC — pricing and AI edge have shifted.</li>
+</ul>
+<p></p>
+<p>---</p>
+<p></p>
+<p><strong>I&#x27;m exploring Principal Data Architect roles</strong> to help teams navigate platform decisions — build vs. buy, agent architecture, AI-native stacks. If evaluating BigQuery vs. competitors, DM me.</p>
+<p></p>
+<p>*What&#x27;s your take on Google&#x27;s agentic shift? Running a PoC or staying put?*</p>
+<p></p>
+<p>#DataEngineering #BigQuery #GoogleCloud #DataArchitecture #AI #Snowflake #Databricks #AgenticAI</p>
+</body>
+</html>
