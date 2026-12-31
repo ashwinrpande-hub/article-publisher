@@ -118,3 +118,5 @@ The common thread: everything that was a separate tool or a separate team's resp
 **Part 2**: The 8 AI agents that run the platform on autopilot
 
 #DataEngineering #AI #Snowflake #DataArchitecture #DataMesh #MachineLearning #DataWarehouse #AgenticAI
+
+<!-- MOCK DATA: sample research, not real sources. Do not publish. -->

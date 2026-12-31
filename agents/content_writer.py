@@ -11,6 +11,8 @@ import argparse
 import datetime
 import anthropic
 
+from claude_loop import MOCK_MARKER, AgentError, run_tool_loop
+
 TOOLS = [
     {
         "name": "read_research",
@@ -112,7 +114,7 @@ linkedin_url: (pending)
 """
 
 
-def execute_tool(name: str, tool_input: dict, output_path: str) -> str:
+def execute_tool(name: str, tool_input: dict, output_path: str, is_mock: bool, state: dict) -> str:
     if name == "read_research":
         path = tool_input["path"]
         if not os.path.exists(path):
@@ -141,6 +143,9 @@ def execute_tool(name: str, tool_input: dict, output_path: str) -> str:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(tool_input["content"])
+            if is_mock:
+                f.write(f"\n\n{MOCK_MARKER}\n")
+        state["saved"] = True
         word_count = len(tool_input["content"].split())
         print(f"\n✓ Draft saved → {path} ({word_count} words)")
         return json.dumps({"saved": True, "path": path, "word_count": word_count})
@@ -148,7 +153,14 @@ def execute_tool(name: str, tool_input: dict, output_path: str) -> str:
     return json.dumps({"error": f"Unknown tool: {name}"})
 
 
-def run(research_path: str, output_path: str):
+def run(research_path: str, output_path: str, allow_mock: bool = False):
+    if not os.path.exists(research_path):
+        raise AgentError(f"Research brief not found: {research_path}")
+    with open(research_path, encoding="utf-8") as f:
+        is_mock = MOCK_MARKER in f.read()
+    if is_mock and not allow_mock:
+        raise AgentError("This research brief is placeholder data. Rerun the research with a search key, or pass --mock for a demo.")
+
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
 
     print("=" * 70)
@@ -162,51 +174,31 @@ def run(research_path: str, output_path: str):
         "content": f"Write a LinkedIn article from this research brief.\n\nResearch path: {research_path}\nOutput path: {output_path}\nToday's date: {datetime.date.today().isoformat()}\n\nFollow the article style rules and save the completed draft."
     }]
 
-    loop_count = 0
-    max_loops = 20
+    state = {"saved": False}
+    summary = run_tool_loop(
+        client, SYSTEM_PROMPT, TOOLS, messages,
+        lambda name, tool_input: execute_tool(name, tool_input, output_path, is_mock, state),
+    )
+    print(f"\n{summary}")
 
-    while loop_count < max_loops:
-        loop_count += 1
-        response = client.messages.create(
-            model="claude-sonnet-4-6",
-            max_tokens=8192,
-            system=SYSTEM_PROMPT,
-            tools=TOOLS,
-            messages=messages,
-        )
-
-        messages.append({"role": "assistant", "content": response.content})
-
-        if response.stop_reason == "end_turn":
-            print("\n✓ Content writer agent completed.")
-            break
-
-        if response.stop_reason == "tool_use":
-            tool_results = []
-            for block in response.content:
-                if block.type == "tool_use":
-                    print(f"[tool] {block.name}")
-                    result = execute_tool(block.name, block.input, output_path)
-                    tool_results.append({
-                        "type": "tool_result",
-                        "tool_use_id": block.id,
-                        "content": result
-                    })
-            messages.append({"role": "user", "content": tool_results})
-
-    for block in response.content:
-        if hasattr(block, "text"):
-            print(f"\n{block.text}")
+    if not state["saved"]:
+        raise AgentError("No draft was saved")
+    print("\n✓ Content writer agent completed.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Content Writer Agent")
     parser.add_argument("--research", required=True, help="Path to research.md")
     parser.add_argument("--output", required=True, help="Output path for draft.md")
+    parser.add_argument("--mock", action="store_true", help="Allow a placeholder research brief; the draft cannot be published")
     args = parser.parse_args()
 
     if not os.getenv("ANTHROPIC_API_KEY"):
         print("ERROR: ANTHROPIC_API_KEY not set")
         sys.exit(1)
 
-    run(args.research, args.output)
+    try:
+        run(args.research, args.output, args.mock)
+    except AgentError as e:
+        print(f"ERROR: {e}")
+        sys.exit(1)

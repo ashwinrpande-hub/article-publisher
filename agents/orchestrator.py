@@ -68,7 +68,7 @@ def review_draft(draft_path: str):
     return all_pass
 
 
-def run_pipeline(topic: str):
+def run_pipeline(topic: str, mock: bool = False):
     slug = slugify(topic)
     date_str = datetime.date.today().isoformat()
     draft_dir = f"drafts/{slug}"
@@ -97,7 +97,7 @@ def run_pipeline(topic: str):
         sys.executable, "agents/news_researcher.py",
         "--topic", topic,
         "--output", research_path
-    ])
+    ] + (["--mock"] if mock else []))
     if result.returncode != 0:
         print("ERROR: Research agent failed")
         sys.exit(1)
@@ -108,7 +108,7 @@ def run_pipeline(topic: str):
         sys.executable, "agents/content_writer.py",
         "--research", research_path,
         "--output", draft_path
-    ])
+    ] + (["--mock"] if mock else []))
     if result.returncode != 0:
         print("ERROR: Content writer agent failed")
         sys.exit(1)
@@ -154,17 +154,27 @@ def run_publish(draft_path: str, dry_run: bool = False):
     # Publisher agent
     print(f"\n[2/2] Publishing...")
     cmd = [sys.executable, "agents/publisher.py", "--draft", draft_path, "--slug", slug]
-    if dry_run:
-        cmd.append("--dry-run")
+    cmd.append("--dry-run" if dry_run else "--yes")  # a human confirmed above
     result = subprocess.run(cmd)
+    if result.returncode != 0:
+        print("\nNothing was archived or merged.")
+        sys.exit(1)
 
-    if result.returncode == 0 and not dry_run:
-        # Merge to main
+    if not dry_run:
         branch = f"topic/{slug}"
-        subprocess.run(["git", "checkout", "main"])
-        subprocess.run(["git", "merge", "--squash", branch])
-        subprocess.run(["git", "commit", "-m", f"publish: {slug} — {datetime.date.today().isoformat()}"])
-        subprocess.run(["git", "push", "origin", "main"])
+        message = f"publish: {slug} — {datetime.date.today().isoformat()}"
+        for step in (
+            ["git", "add", f"drafts/{slug}", "published"],
+            ["git", "commit", "-m", message],
+            ["git", "checkout", "main"],
+            ["git", "merge", "--squash", branch],
+            ["git", "commit", "-m", message],
+            ["git", "push", "origin", "main"],
+        ):
+            if subprocess.run(step).returncode != 0:
+                print(f"\nThe article is live on LinkedIn, but this step failed: {' '.join(step)}")
+                print("Finish the merge by hand. Do not publish again.")
+                sys.exit(1)
         print(f"\n✓ Merged {branch} → main and pushed.")
 
 
@@ -175,6 +185,7 @@ if __name__ == "__main__":
     group.add_argument("--publish", metavar="DRAFT_PATH", help="Publish a reviewed draft")
     group.add_argument("--review", metavar="DRAFT_PATH", help="Review a draft without publishing")
     parser.add_argument("--dry-run", action="store_true", help="Preview without posting to LinkedIn")
+    parser.add_argument("--mock", action="store_true", help="Demo with placeholder research; the draft cannot be published")
     args = parser.parse_args()
 
     if not os.getenv("ANTHROPIC_API_KEY"):
@@ -182,7 +193,7 @@ if __name__ == "__main__":
         sys.exit(1)
 
     if args.topic:
-        run_pipeline(args.topic)
+        run_pipeline(args.topic, args.mock)
     elif args.publish:
         run_publish(args.publish, args.dry_run)
     elif args.review:

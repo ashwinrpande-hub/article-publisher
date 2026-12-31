@@ -25,6 +25,12 @@ if grep -qiE "\[INSERT|TODO|PLACEHOLDER|YOUR NAME HERE|<date>" "$DRAFT"; then
   ERRORS=$((ERRORS+1))
 fi
 
+# No placeholder research
+if grep -q "MOCK DATA" "$DRAFT" "$(dirname "$DRAFT")/research.md" 2>/dev/null; then
+  echo "FAIL: Draft is based on placeholder research, not real sources" >&2
+  ERRORS=$((ERRORS+1))
+fi
+
 # Must have hashtags
 if ! grep -qE "^#[A-Za-z]" "$DRAFT"; then
   echo "FAIL: No hashtags found (add at end of draft)" >&2

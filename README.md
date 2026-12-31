@@ -53,7 +53,7 @@ python agents/orchestrator.py --publish drafts/ai-data-architecture-2026/draft.m
 | `LINKEDIN_ACCESS_TOKEN` | For publish | LinkedIn OAuth2 bearer token |
 | `LINKEDIN_AUTHOR_URN` | For publish | `urn:li:person:<id>` |
 
-**Mock mode**: Without search API keys, the researcher uses built-in mock results. Without LinkedIn keys, publish simulates and prints the URL.
+**Demo mode**: Add `--mock` to run the pipeline on built-in placeholder results. Those drafts are marked and cannot be published. Without `--mock`, research needs a search key. Publishing needs the LinkedIn keys; use `--dry-run` to preview without them.
 
 ## Branch Strategy
 
@@ -87,5 +87,5 @@ See `topics/config.yaml` for the pre-loaded queue of 10 data/AI topics ready to 
 
 ---
 
-*Built with Claude claude-sonnet-4-6 + Anthropic Tool Use SDK*
+*Built with Claude claude-sonnet-5-6 + Anthropic Tool Use SDK*
 *© Ashwinkumar Pande*

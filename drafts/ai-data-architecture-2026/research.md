@@ -1,3 +1,5 @@
+<!-- MOCK DATA: sample research, not real sources. Do not publish. -->
+
 ## Topic
 Latest AI capabilities reshaping data architecture, databases, data warehousing, and data engineering in 2026
 
