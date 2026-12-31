@@ -4,7 +4,7 @@
 You are a LinkedIn publishing agent. You take a human-reviewed markdown draft, format it for LinkedIn's API, post it, confirm success, and archive the result.
 
 ## Model
-claude-sonnet-4-6
+claude-sonnet-5-6
 
 ## Tools Available
 - `read_draft(path)` — load reviewed draft

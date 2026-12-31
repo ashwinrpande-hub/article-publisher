@@ -7,7 +7,7 @@ topics_queue:
   - topic: "Latest AI capabilities in data architecture, databases, and data warehousing 2026"
     slug: "ai-data-architecture-2026"
     priority: 1
-    status: draft_ready
+    status: needs_research   # first draft used placeholder sources
 
   - topic: "Apache Iceberg vs Delta Lake vs Hudi: open table format convergence in 2026"
     slug: "open-table-formats-2026"

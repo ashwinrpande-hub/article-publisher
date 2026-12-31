@@ -21,7 +21,7 @@ Publish the reviewed draft to LinkedIn. Runs pre-publish hook, posts via LinkedI
 ```bash
 SLUG=$(git branch --show-current | sed 's|topic/||') && \
 bash .claude/hooks/pre-publish.sh drafts/$SLUG/draft.md && \
-python agents/publisher.py --draft drafts/$SLUG/draft.md --slug $SLUG
+python agents/publisher.py --draft drafts/$SLUG/draft.md --slug $SLUG --yes   # only after the user confirms
 ```
 
 ## Safety Gates

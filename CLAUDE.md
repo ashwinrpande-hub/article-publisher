@@ -4,7 +4,7 @@
 Autonomous multi-agent system that researches latest news, drafts LinkedIn articles, presents them for human review, and publishes on approval. Built on Claude Sonnet + Anthropic Tool Use SDK.
 
 ## Tech Stack
-- **AI**: Claude claude-sonnet-4-6 via Anthropic SDK (tool use + multi-agent)
+- **AI**: Claude claude-sonnet-5-6 via Anthropic SDK (tool use + multi-agent)
 - **Search**: Brave Search API / Tavily API
 - **Publishing**: LinkedIn API (OAuth2)
 - **Storage**: Git branches per topic — `topic/<slug>`
@@ -60,7 +60,8 @@ LINKEDIN_AUTHOR_URN=...     # urn:li:person:<id>
 ## Coding Conventions
 - All agents follow the Anthropic Tool Use loop pattern (stop_reason == "tool_use")
 - Max 20 loop iterations per agent
-- Every agent supports mock mode (no API keys required for dev/demo)
+- Placeholder research runs only with `--mock`, and its output is marked so it cannot be published
+- A post is archived and merged only after LinkedIn returns a post ID
 - Research saved as `drafts/<slug>/research.md` before drafting
 - Draft saved as `drafts/<slug>/draft.md` — human edits here before publish
 - Published articles archived to `published/<date>-<slug>.md` with LinkedIn URL

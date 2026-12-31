@@ -11,7 +11,9 @@ import argparse
 import datetime
 import anthropic
 
-# ── Mock search results (fallback when no search API key) ─────────────────────
+from claude_loop import MOCK_MARKER, AgentError, run_tool_loop
+
+# ── Placeholder search results, used only with --mock ─────────────────────────
 MOCK_RESULTS = {
     "ai data architecture": [
         {
@@ -151,13 +153,11 @@ Rules:
 """
 
 # ── Tool Execution ────────────────────────────────────────────────────────────
-def execute_tool(name: str, tool_input: dict, topic: str, output_path: str) -> str:
-    use_mock = not (os.getenv("BRAVE_API_KEY") or os.getenv("TAVILY_API_KEY"))
+def execute_tool(name: str, tool_input: dict, topic: str, output_path: str, use_mock: bool, state: dict) -> str:
 
     if name == "web_search":
         query = tool_input["query"]
         if use_mock:
-            # Return mock results for demo
             key = next((k for k in MOCK_RESULTS if k in topic.lower()), list(MOCK_RESULTS.keys())[0])
             results = MOCK_RESULTS[key][:tool_input.get("max_results", 10)]
             return json.dumps({"results": results, "mode": "MOCK", "query": query})
@@ -172,17 +172,19 @@ def execute_tool(name: str, tool_input: dict, topic: str, output_path: str) -> s
                     "search_depth": "advanced",
                     "max_results": tool_input.get("max_results", 10)
                 }, timeout=15)
-                data = resp.json()
-                return json.dumps({"results": data.get("results", [])})
+                resp.raise_for_status()
+                results = resp.json().get("results", [])
             else:
                 resp = requests.get("https://api.search.brave.com/res/v1/web/search",
                     headers={"Accept": "application/json", "X-Subscription-Token": os.getenv("BRAVE_API_KEY")},
                     params={"q": query, "count": tool_input.get("max_results", 10)},
                     timeout=15)
+                resp.raise_for_status()
                 data = resp.json()
                 results = [{"title": r["title"], "url": r["url"], "snippet": r.get("description", "")}
                            for r in data.get("web", {}).get("results", [])]
-                return json.dumps({"results": results})
+            state["live_results"] += len(results)
+            return json.dumps({"results": results})
         except Exception as e:
             return json.dumps({"error": str(e), "results": []})
 
@@ -207,10 +209,16 @@ def execute_tool(name: str, tool_input: dict, topic: str, output_path: str) -> s
             return json.dumps({"reachable": False, "error": str(e)})
 
     elif name == "save_research":
+        if not use_mock and not state["live_results"]:
+            return json.dumps({"error": "Not saved: no live search has returned any results. Report the gap and stop."})
         path = output_path or tool_input.get("output_path", "drafts/research.md")
+        content = tool_input["content"]
+        if use_mock:
+            content = f"{MOCK_MARKER}\n\n{content}"
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
-            f.write(tool_input["content"])
+            f.write(content)
+        state["saved"] = True
         print(f"\n✓ Research saved → {path}")
         return json.dumps({"saved": True, "path": path})
 
@@ -218,10 +226,9 @@ def execute_tool(name: str, tool_input: dict, topic: str, output_path: str) -> s
 
 
 # ── Agent Loop ────────────────────────────────────────────────────────────────
-def run(topic: str, output_path: str):
+def run(topic: str, output_path: str, use_mock: bool = False):
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
-    use_mock = not (os.getenv("BRAVE_API_KEY") or os.getenv("TAVILY_API_KEY"))
-    mode = "MOCK (no search API key)" if use_mock else "LIVE"
+    mode = "MOCK (placeholder data, cannot be published)" if use_mock else "LIVE"
 
     print("=" * 70)
     print("  Article Publisher — News Researcher Agent")
@@ -231,53 +238,36 @@ def run(topic: str, output_path: str):
     print("=" * 70)
 
     messages = [{"role": "user", "content": f"Research the following topic for a LinkedIn article:\n\n**Topic**: {topic}\n\nToday's date: {datetime.date.today().isoformat()}\n\nSave the research brief to: {output_path}"}]
+    state = {"live_results": 0, "saved": False}
 
-    loop_count = 0
-    max_loops = 20
+    summary = run_tool_loop(
+        client, SYSTEM_PROMPT, TOOLS, messages,
+        lambda name, tool_input: execute_tool(name, tool_input, topic, output_path, use_mock, state),
+    )
+    print(f"\n{summary}")
 
-    while loop_count < max_loops:
-        loop_count += 1
-        response = client.messages.create(
-            model="claude-sonnet-4-6",
-            max_tokens=8192,
-            system=SYSTEM_PROMPT,
-            tools=TOOLS,
-            messages=messages,
-        )
-
-        messages.append({"role": "assistant", "content": response.content})
-
-        if response.stop_reason == "end_turn":
-            print("\n✓ Research agent completed.")
-            break
-
-        if response.stop_reason == "tool_use":
-            tool_results = []
-            for block in response.content:
-                if block.type == "tool_use":
-                    print(f"[tool] {block.name}({json.dumps(block.input)[:80]}...)" if len(json.dumps(block.input)) > 80 else f"[tool] {block.name}({json.dumps(block.input)})")
-                    result = execute_tool(block.name, block.input, topic, output_path)
-                    tool_results.append({
-                        "type": "tool_result",
-                        "tool_use_id": block.id,
-                        "content": result
-                    })
-            messages.append({"role": "user", "content": tool_results})
-
-    # Print final text response
-    for block in response.content:
-        if hasattr(block, "text"):
-            print(f"\n{block.text}")
+    if not state["saved"]:
+        raise AgentError("No research brief was saved")
+    print("\n✓ Research agent completed.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="News Researcher Agent")
     parser.add_argument("--topic", required=True, help="Topic to research")
     parser.add_argument("--output", required=True, help="Output path for research.md")
+    parser.add_argument("--mock", action="store_true", help="Use placeholder results for a demo; the output cannot be published")
     args = parser.parse_args()
 
     if not os.getenv("ANTHROPIC_API_KEY"):
         print("ERROR: ANTHROPIC_API_KEY not set")
         sys.exit(1)
 
-    run(args.topic, args.output)
+    if not args.mock and not (os.getenv("BRAVE_API_KEY") or os.getenv("TAVILY_API_KEY")):
+        print("ERROR: No search key. Set TAVILY_API_KEY or BRAVE_API_KEY, or pass --mock for a demo.")
+        sys.exit(1)
+
+    try:
+        run(args.topic, args.output, args.mock)
+    except AgentError as e:
+        print(f"ERROR: {e}")
+        sys.exit(1)
